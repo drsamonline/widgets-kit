@@ -699,6 +699,49 @@ ok("set replaces the items", (function () {
   return s.items().length === 2 && s.el.children.length === 2;
 })());
 
+/* ---- game: the on-screen stick ---- */
+const stick = W.joystick({ size: 120 });            // pad at the origin: centre 60,60, radius 60
+ok("joystick starts neutral", stick.vector().x === 0 && stick.vector().y === 0 && stick.vector().active === false);
+
+let changes = 0;
+stick.on("change", () => changes++);
+stick.el.dispatch("pointerdown", { clientX: 60, clientY: 60 });
+ok("a press in the middle is active but neutral", stick.vector().active === true && stick.vector().mag === 0);
+
+stick.el.dispatch("pointermove", { clientX: 66, clientY: 60 });     // 0.1 — inside the dead zone
+ok("inside the dead zone the stick is still zero", stick.vector().x === 0);
+
+stick.el.dispatch("pointermove", { clientX: 72, clientY: 60 });     // 0.2 — just outside
+ok("just outside the dead zone it does not jump to the dead zone value",
+   stick.vector().x > 0 && stick.vector().x < 0.1, String(stick.vector().x));
+
+stick.el.dispatch("pointermove", { clientX: 120, clientY: 60 });
+ok("the edge of the pad is full deflection", Math.abs(stick.vector().x - 1) < 1e-9);
+
+stick.el.dispatch("pointermove", { clientX: 500, clientY: 60 });
+ok("past the edge the vector is clamped, not tripled", stick.vector().mag <= 1 + 1e-9);
+
+stick.el.dispatch("pointerup", {});
+ok("lifting the finger releases the stick", stick.vector().mag === 0 && stick.vector().active === false);
+
+stick.el.dispatch("pointerdown", { clientX: 120, clientY: 60 });
+stick.el.dispatch("pointerleave", {});
+ok("a finger that slides off the pad releases it too", stick.vector().mag === 0);
+stick.el.dispatch("pointerdown", { clientX: 120, clientY: 60 });
+stick.el.dispatch("pointercancel", {});
+ok("a cancelled pointer releases it", stick.vector().mag === 0);
+ok("every move emitted a change", changes >= 6);
+
+stick.el.dispatch("keydown", { key: "ArrowRight" });
+ok("the arrow keys drive the same stick", stick.vector().x === 1);
+stick.el.dispatch("keyup", { key: "ArrowRight" });
+ok("releasing the key releases the stick", stick.vector().x === 0);
+
+stick.set(3, 4);
+ok("set() clamps to a unit vector", Math.abs(stick.vector().mag - 1) < 1e-9);
+stick.reset();
+ok("reset() is neutral", stick.vector().mag === 0);
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
 

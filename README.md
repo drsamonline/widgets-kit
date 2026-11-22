@@ -37,10 +37,23 @@ W.toastHost();  W.toast("Saved", { type: "success" });
   (ellipsis, disabled ends), `breadcrumb`, `steps`
 - **Layout** — `block`, `grid` (auto-fill or fixed columns), `divider` (labelled or vertical),
   `scrollArea`, `header` (left, title, right)
+- **Game** — `joystick`: a touch stick with a dead zone that renormalises past it, a vector
+  clamped to 1, a release on every exit path (pointer up, cancel, leave, lost capture, blur),
+  and arrow keys driving the same vector
 
 Behaviours that are usually faked are real here: the modal traps Tab, restores focus to
 whatever opened it, and closes on Escape or the backdrop; the menu closes on an outside click;
 tabs move with arrow keys; the accordion keeps `aria-expanded` and the panel's `hidden` in step.
+
+`W.joystick` is the one game control here, and its rules are the ones a phone teaches:
+
+| Rule | Why |
+| --- | --- |
+| A dead zone, and the output renormalised past it | A resting thumb drifts the character; zeroing inside and returning the raw magnitude outside makes it lurch from 0 to 0.15 |
+| The knob is clamped to the radius, the vector to 1 | Sliding a thumb off the pad must not run the character at triple speed |
+| Every exit releases | A pad listening only for `pointerup` on itself stays stuck when the finger lifts over the edge |
+| The rect is read on press | A pad built before layout, or after a rotation, has a stale centre and pulls to one side |
+| Arrow keys drive the same vector | One control for a desktop and for a player who cannot use a thumb |
 
 ## Styling
 
@@ -52,7 +65,7 @@ The kit ships **no CSS**. Every element carries a plain class (`w-button`, `w-mo
 
 ```
 node test-node.js
-206 passed, 0 failed
+220 passed, 0 failed
 ```
 
 The tests run against a small DOM written inside `test-node.js`, so the kit takes the same code

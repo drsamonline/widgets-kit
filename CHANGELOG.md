@@ -1,4 +1,29 @@
 # Changelog
+## 1.3.0 — 2026-11-22
+### Added
+- `W.joystick({ size, deadzone, label })` — an on-screen stick for a touch game, the one
+  game control this kit was missing. It returns `{ el, knob, vector(), set(x, y), reset(), on("change") }`,
+  with each axis in -1..1.
+
+  Five rules, each a bug that ships on a phone and never on a desktop:
+  - a **dead zone** with the output **renormalised** past it (a raw magnitude outside the
+    zone makes the stick jump from 0 to 0.15 the instant the thumb leaves the ring);
+  - the knob is clamped to the radius and the vector to 1 (sliding a thumb off the pad must
+    not run the character at triple speed);
+  - **every exit releases** — `pointerup`, `pointercancel`, `pointerleave`,
+    `lostpointercapture` and the window's `blur` — because a pad that listens only for
+    `pointerup` on itself stays stuck when the finger lifts over the edge;
+  - the **rect is read on press**, not at construction, so a pad built before layout or
+    after a rotation does not pull to one side;
+  - the **arrow keys and WASD drive the same vector**, so one control serves a desktop and
+    a player who cannot use a thumb.
+
+### Verified
+- 14 new assertions, **220 total, 0 failed**: neutral at rest, active-but-neutral at the
+  centre, zero inside the dead zone, no jump just outside it, full deflection at the edge,
+  clamping past the edge, release on up / leave / cancel, the change events, the keys, and
+  `set()` clamping to a unit vector.
+
 ## 1.2.0 — 2026-11-14
 ### Added
 - `W.buttonCss({prefix})` — the opt-in stylesheet the kit never shipped, because the

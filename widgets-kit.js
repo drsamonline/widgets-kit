@@ -25,7 +25,7 @@
   else root.Widgets = factory();
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var W = { version: "1.0.0" };
+  var W = { version: "1.3.0" };
 
   /* ---------- helpers ---------- */
   function el(tag, attrs, children) {
@@ -1275,6 +1275,151 @@
       ".w-button:disabled{opacity:.55;cursor:not-allowed}",
       ".w-button:focus-visible{outline:2px solid var(" + p + "-primary);outline-offset:2px}"
     ].join("");
+  };
+
+  /* ---------- game: an on-screen stick ---------- */
+  /* A virtual joystick for a touch game: a pad, a knob, and a vector. The five
+     rules are all bugs that ship on a phone and never on a desktop.
+
+     1. THERE IS A DEAD ZONE, AND THE OUTPUT IS RENORMALISED PAST IT. A resting
+        thumb is never exactly at the centre, so without a dead zone the character
+        drifts while nobody is touching anything. And zeroing inside the dead zone
+        and returning the raw magnitude outside it makes the stick jump from 0 to
+        0.15 the instant the thumb leaves the ring — the character lurches.
+     2. THE KNOB IS CLAMPED TO THE RADIUS; THE VECTOR IS CLAMPED TO 1. Dragging
+        past the edge of the pad must not produce a magnitude of 3, which is a
+        character that runs at triple speed when you slide your thumb off.
+     3. EVERY EXIT RELEASES. Pointer up inside the pad, pointer up outside it,
+        pointercancel, and the window losing focus all mean the same thing. A pad
+        that only listens for pointerup on itself stays stuck at the last direction
+        the moment the finger lifts over the edge — and the character walks into a
+        wall forever.
+     4. THE RECT IS READ ON PRESS, NOT ONCE AT CONSTRUCTION. A pad built before
+        layout, or after a rotation, has a stale centre and pulls to one side. */
+  W.joystick = function (props) {
+    var p = props || {};
+    var size = p.size > 0 ? p.size : 120;
+    var dead = p.deadzone == null ? 0.15 : p.deadzone;
+    var radius = size / 2;
+    var e = emitter();
+    var vec = { x: 0, y: 0 };
+    var active = false;
+    var rect = null;
+
+    var knob = el("div", { class: "w-joystick-knob" });
+    var pad = el("div", {
+      class: cx("w-joystick", p.class),
+      role: "application",
+      tabindex: "0",
+      "aria-label": p.label || "Direction",
+      style: { width: size + "px", height: size + "px" }
+    }, [knob]);
+
+    function box() {
+      var r = pad.getBoundingClientRect ? pad.getBoundingClientRect() : null;
+      if (!r || !r.width) r = p.rect || { left: 0, top: 0, width: size, height: size };
+      return r;
+    }
+
+    function emit() {
+      var mag = Math.sqrt(vec.x * vec.x + vec.y * vec.y);
+      var out = { x: vec.x, y: vec.y, mag: mag, active: active };
+      e.emit("change", out);
+      return out;
+    }
+
+    function place() {
+      if (knob.style) knob.style.transform = "translate(" + (vec.x * radius) + "px," + (vec.y * radius) + "px)";
+    }
+
+    function move(cx, cy) {
+      var r = rect || box();
+      var ox = (cx - (r.left + r.width / 2)) / (r.width / 2 || 1);
+      var oy = (cy - (r.top + r.height / 2)) / (r.height / 2 || 1);
+      var mag = Math.sqrt(ox * ox + oy * oy);
+      if (mag > 1) { ox /= mag; oy /= mag; mag = 1; }     // rule 2
+      if (mag <= dead) { ox = 0; oy = 0; }                // rule 1, inside
+      else {
+        var k = (mag - dead) / (1 - dead);                // rule 1, renormalised
+        var ux = ox / mag, uy = oy / mag;
+        ox = ux * k;
+        oy = uy * k;
+      }
+      vec.x = ox;
+      vec.y = oy;
+      place();
+      emit();
+    }
+
+    function release() {
+      if (!active) return;
+      active = false;
+      vec.x = 0;
+      vec.y = 0;
+      place();
+      emit();
+    }
+
+    function onDown(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      active = true;
+      rect = box();                                        // rule 4
+      if (ev && pad.setPointerCapture && ev.pointerId != null) {
+        try { pad.setPointerCapture(ev.pointerId); } catch (err) {}
+      }
+      move(ev ? ev.clientX : 0, ev ? ev.clientY : 0);
+    }
+    function onMove(ev) { if (active) move(ev.clientX, ev.clientY); }
+
+    pad.addEventListener("pointerdown", onDown);
+    pad.addEventListener("pointermove", onMove);
+    pad.addEventListener("pointerup", release);            // rule 3
+    pad.addEventListener("pointercancel", release);
+    pad.addEventListener("pointerleave", release);
+    pad.addEventListener("lostpointercapture", release);
+    var globalWin = typeof globalThis !== "undefined" ? globalThis : null;
+    if (globalWin && globalWin.addEventListener) globalWin.addEventListener("blur", release);
+
+    /* The keyboard drives the same vector, so one control serves a desktop and a
+       player who cannot use a thumb. */
+    pad.addEventListener("keydown", function (ev) {
+      var k = ev && ev.key;
+      var step = 1;
+      if (k === "ArrowLeft" || k === "a") vec.x = -step;
+      else if (k === "ArrowRight" || k === "d") vec.x = step;
+      else if (k === "ArrowUp" || k === "w") vec.y = -step;
+      else if (k === "ArrowDown" || k === "s") vec.y = step;
+      else return;
+      if (ev.preventDefault) ev.preventDefault();
+      active = true;
+      place();
+      emit();
+    });
+    pad.addEventListener("keyup", function () { release(); });
+
+    var api = {
+      el: pad,
+      knob: knob,
+      /** The stick right now: { x, y, mag, active }, each axis in -1..1. */
+      vector: function () { return { x: vec.x, y: vec.y, mag: Math.sqrt(vec.x * vec.x + vec.y * vec.y), active: active }; },
+      /** Drive it from code (a scripted demo, a replay, a gamepad). */
+      set: function (x, y) {
+        var mag = Math.sqrt(x * x + y * y);
+        var k = mag > 1 ? 1 / mag : 1;
+        vec.x = x * k;
+        vec.y = y * k;
+        active = mag > 0;
+        place();
+        emit();
+        return api;
+      },
+      reset: function () { active = true; release(); return api; },
+      on: function (k, fn) { e.on(k, fn); return api; },
+      deadzone: dead,
+      size: size
+    };
+    place();
+    return api;
   };
 
   return W;

@@ -12,7 +12,7 @@ Widgets.button(...)
 // or: const Widgets = require('./widgets-kit.js')
 ```
 
-## The surface (44 entries)
+## The surface (45 entries)
 
 | Name | Arguments | What it does |
 |---|---|---|
@@ -60,6 +60,7 @@ Widgets.button(...)
 | `Widgets.clampTo` | `(x, y, w, h, pw, ph)` | — |
 | `Widgets.floatingPanel` | `(props)` | — |
 | `Widgets.sideNav` | `(props)` | — |
+| `Widgets.joystick` | `(props)` | an on-screen stick: dead zone, vector clamped to 1, release on every exit path, arrow keys |
 
 ## Notes
 
