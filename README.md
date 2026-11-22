@@ -61,6 +61,12 @@ The kit ships **no CSS**. Every element carries a plain class (`w-button`, `w-mo
 `w-toast`…) and the state classes you would want (`is-on`, `is-open`, `is-current`,
 `is-danger`). Your `design.css` styles them; nothing here imposes a look, a font or a colour.
 
+## Assets
+
+Every binary asset in this repository is declared in `ASSETS.json` with a source and a
+licence, and `node tools/check-assets.mjs` — run in CI — fails on an undeclared file, a
+missing source, or a copyleft licence this licence cannot carry.
+
 ## Verified
 
 ```

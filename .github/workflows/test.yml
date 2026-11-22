@@ -28,6 +28,9 @@ jobs:
       - name: Run tests
         run: node test-node.js
 
+      - name: Check every asset is declared
+        run: node tools/check-assets.mjs
+
       # A README number is a claim. This fails the build when it drifts.
       - name: Check the README's claims
         run: node tools/check-claims.js
