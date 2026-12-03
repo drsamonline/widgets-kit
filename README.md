@@ -1,5 +1,11 @@
 # widgets-kit
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="widgets-kit — The component layer for offline apps: buttons, tags, avatars, alerts, progress, modals, drawers, toasts, menus, tabs, accordion, pagination, steps and layout. No CSS ships." width="100%">
+</p>
+<!-- visual:end -->
+
 [![live](https://img.shields.io/badge/live-online-22c55e)](https://drsamonline.github.io/widgets-kit/)
 [![test](https://github.com/drsamonline/widgets-kit/actions/workflows/test.yml/badge.svg)](https://github.com/drsamonline/widgets-kit/actions/workflows/test.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
