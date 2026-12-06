@@ -77,7 +77,7 @@ missing source, or a copyleft licence this licence cannot carry.
 
 ```
 node test-node.js
-220 passed, 0 failed
+224 passed, 0 failed
 ```
 
 The tests run against a small DOM written inside `test-node.js`, so the kit takes the same code
