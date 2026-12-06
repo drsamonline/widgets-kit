@@ -742,8 +742,6 @@ ok("set() clamps to a unit vector", Math.abs(stick.vector().mag - 1) < 1e-9);
 stick.reset();
 ok("reset() is neutral", stick.vector().mag === 0);
 
-console.log("\n" + pass + " passed, " + fail + " failed");
-process.exit(fail ? 1 : 0);
 
 /* ---------- the paired button stylesheet ---------- */
 (function () {
@@ -753,3 +751,6 @@ process.exit(fail ? 1 : 0);
   ok("no hard-coded white label", !/#fff|#ffffff|TextLightSolid/.test(css));
   ok("custom prefix is honoured", W.buttonCss({ prefix: "--t" }).indexOf("var(--t-on-primary)") !== -1);
 })();
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
